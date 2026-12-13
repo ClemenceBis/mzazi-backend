@@ -39,20 +39,21 @@ Adresses prévues (à adapter si les noms sont déjà pris) :
 
 ## 2. Publier les trois projets sur GitHub
 
-Créer trois dépôts **publics** sur <https://github.com/new> :
+Les trois dossiers sont **déjà initialisés en dépôts Git** avec un commit
+« version deployable ». Il reste à créer trois dépôts **publics** sur
+<https://github.com/new>, **sans** README ni `.gitignore` (pour éviter un
+premier commit en conflit) :
 
 - `mzazi-backend`
 - `mzazi-web`
 - `mzazi-mobile`
 
+Puis pousser chaque projet (remplacer `VOTRE_COMPTE`) :
+
 ### 2a. Backend
 
 ```powershell
 cd C:\dev\suivi-grossesse-backend
-git init
-git add .
-git commit -m "API Mzazi - version deployable"
-git branch -M main
 git remote add origin https://github.com/VOTRE_COMPTE/mzazi-backend.git
 git push -u origin main
 ```
@@ -61,28 +62,19 @@ git push -u origin main
 
 ```powershell
 cd C:\dev\suivi-grossesse-web
-git init
-git add .
-git commit -m "Interface web Mzazi - version deployable"
-git branch -M main
 git remote add origin https://github.com/VOTRE_COMPTE/mzazi-web.git
 git push -u origin main
 ```
 
 ### 2c. Mobile
 
-Le dossier mobile possède déjà un dépôt Git local. Il suffit d'enregistrer les
-modifications et d'ajouter le remote :
-
 ```powershell
 cd C:\dev\suivi-grossesse-mobile
-git add .
-git commit -m "Application mobile Mzazi - version deployable"
-git branch -M main
 git remote add origin https://github.com/VOTRE_COMPTE/mzazi-mobile.git
 git push -u origin main
 ```
 
+> Si un remote existe déjà : `git remote set-url origin <url>`.
 > Les fichiers `.env`, `node_modules/`, `dist/`, `.expo/` et le client Prisma
 > généré sont déjà exclus par les fichiers `.gitignore` de chaque projet.
 
