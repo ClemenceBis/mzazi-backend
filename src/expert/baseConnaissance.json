@@ -1,0 +1,152 @@
+[
+  {
+    "id": "hemorragie_isolee",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "pertesSang", "egaleA": true }],
+    "explication": "Saignement génital signalé. Chez une femme enceinte, ce signe n'est pas une adaptation physiologique attendue et doit être évalué rapidement."
+  },
+  {
+    "id": "rupture_membranes",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "pertesEau", "egaleA": true }],
+    "explication": "Perte des eaux signalée. Une rupture des membranes doit être évaluée en urgence, en particulier avant le terme."
+  },
+  {
+    "id": "douleurs_abdominales_intenses",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "douleursAbdominales", "egaleA": true }],
+    "explication": "Douleurs abdominales intenses signalées. Ce signe peut traduire une complication placentaire ou une menace d'accouchement prématuré."
+  },
+  {
+    "id": "diminution_mouvements_foetaux",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "mouvementsFoetauxDiminues", "egaleA": true }],
+    "explication": "Diminution des mouvements du bébé signalée. Ce changement peut traduire une souffrance fœtale et nécessite un avis médical rapide."
+  },
+  {
+    "id": "fievre_elevee",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "fievre", "egaleA": true }],
+    "explication": "Fièvre élevée signalée. Chez la femme enceinte, elle peut révéler une infection urinaire, une chorioamniotite ou un syndrome infectieux plus grave."
+  },
+  {
+    "id": "dyspnee_aigue",
+    "niveau": "ROUGE",
+    "conditions": [{ "champ": "dyspnee", "egaleA": true }],
+    "explication": "Difficulté à respirer signalée. Une dyspnée aiguë est un signe critique qui nécessite une évaluation médicale rapide."
+  },
+  {
+    "id": "cephalees_severes_isolees",
+    "niveau": "ORANGE",
+    "conditions": [{ "champ": "cephaleesSeveres", "egaleA": true }],
+    "explication": "Céphalées sévères signalées isolément. À surveiller : elles peuvent précéder un syndrome pré-éclamptique."
+  },
+  {
+    "id": "troubles_visuels_isoles",
+    "niveau": "ORANGE",
+    "conditions": [{ "champ": "troublesVisuels", "egaleA": true }],
+    "explication": "Troubles de la vision signalés isolément (vision floue, points lumineux). À surveiller : ils peuvent accompagner un syndrome pré-éclamptique."
+  },
+  {
+    "id": "oedemes_brutaux_isoles",
+    "niveau": "ORANGE",
+    "conditions": [{ "champ": "oedemesBrutaux", "egaleA": true }],
+    "explication": "Gonflement soudain du visage ou des mains signalé. À surveiller : une apparition brutale n'est pas un œdème physiologique habituel."
+  },
+  {
+    "id": "contractions_isolees",
+    "niveau": "ORANGE",
+    "conditions": [{ "champ": "contractions", "egaleA": true }],
+    "explication": "Contractions signalées. Si elles surviennent avant 37 semaines, elles peuvent évoquer une menace d'accouchement prématuré."
+  },
+  {
+    "id": "preeclampsie_cephalees_vision",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "cephaleesSeveres", "egaleA": true },
+      { "champ": "troublesVisuels", "egaleA": true }
+    ],
+    "explication": "Céphalées sévères associées à des troubles visuels : tableau évocateur d'un syndrome pré-éclamptique."
+  },
+  {
+    "id": "preeclampsie_oedemes_cephalees",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "oedemesBrutaux", "egaleA": true },
+      { "champ": "cephaleesSeveres", "egaleA": true }
+    ],
+    "explication": "Œdèmes brutaux associés à des céphalées sévères : tableau évocateur d'un syndrome pré-éclamptique."
+  },
+  {
+    "id": "preeclampsie_oedemes_vision",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "oedemesBrutaux", "egaleA": true },
+      { "champ": "troublesVisuels", "egaleA": true }
+    ],
+    "explication": "Œdèmes brutaux associés à des troubles visuels : tableau évocateur d'un syndrome pré-éclamptique."
+  },
+  {
+    "id": "hemorragie_avec_douleurs",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "pertesSang", "egaleA": true },
+      { "champ": "douleursAbdominales", "egaleA": true }
+    ],
+    "explication": "Saignement associé à des douleurs abdominales intenses : risque d'hématome rétro-placentaire ou de complication placentaire."
+  },
+  {
+    "id": "hemorragie_avec_contractions",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "pertesSang", "egaleA": true },
+      { "champ": "contractions", "egaleA": true }
+    ],
+    "explication": "Saignement associé à des contractions : risque d'hémorragie obstétricale ou de travail prématuré. À évaluer en urgence."
+  },
+  {
+    "id": "rupture_membranes_avec_contractions",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "pertesEau", "egaleA": true },
+      { "champ": "contractions", "egaleA": true }
+    ],
+    "explication": "Perte des eaux associée à des contractions : tableau de rupture des membranes avec mise en travail potentielle."
+  },
+  {
+    "id": "rupture_membranes_avec_douleurs",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "pertesEau", "egaleA": true },
+      { "champ": "douleursAbdominales", "egaleA": true }
+    ],
+    "explication": "Perte des eaux associée à des douleurs abdominales intenses : risque de complication placentaire ou de travail prématuré."
+  },
+  {
+    "id": "souffrance_foetale_avec_douleurs",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "mouvementsFoetauxDiminues", "egaleA": true },
+      { "champ": "douleursAbdominales", "egaleA": true }
+    ],
+    "explication": "Diminution des mouvements du bébé associée à des douleurs abdominales intenses : suspicion de souffrance fœtale ou d'anomalie placentaire."
+  },
+  {
+    "id": "infection_avec_contractions",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "fievre", "egaleA": true },
+      { "champ": "contractions", "egaleA": true }
+    ],
+    "explication": "Fièvre associée à des contractions : risque de chorioamniotite ou de déclenchement d'un travail prématuré."
+  },
+  {
+    "id": "infection_respiratoire",
+    "niveau": "ROUGE",
+    "conditions": [
+      { "champ": "fievre", "egaleA": true },
+      { "champ": "dyspnee", "egaleA": true }
+    ],
+    "explication": "Fièvre associée à une difficulté à respirer : risque d'infection grave ou de détresse respiratoire."
+  }
+]

@@ -1,0 +1,514 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ===============================================
+// ENUMS
+// ===============================================
+
+enum Role {
+  ADMIN
+  MEDECIN
+  PATIENTE
+}
+
+enum StatutValidation {
+  EN_ATTENTE
+  VALIDE
+  REJETE
+}
+
+enum StatutGrossesse {
+  EN_COURS
+  TERMINEE
+  INTERROMPUE
+}
+
+enum StatutLiaison {
+  ACTIVE
+  INACTIVE
+}
+
+enum Presentation {
+  CEPHALIQUE
+  SIEGE
+  TRANSVERSE
+}
+
+enum ResultatTest {
+  NEGATIF
+  POSITIF
+  NON_TESTE
+}
+
+enum Accessibilite {
+  ACCESSIBLE
+  NON_ACCESSIBLE
+  NON_EVALUE
+}
+
+enum DecisionCentre {
+  CPN_NORMALE
+  REFEREE
+}
+
+enum ModeAccouchement {
+  EUTOCIQUE
+  DYSTOCIQUE
+  CESARIENNE
+}
+
+enum StatutNouveauNe {
+  VIVANT
+  MORT_NE
+  DECES_AVANT_24H
+}
+
+enum NiveauAlerte {
+  ROUGE
+  ORANGE
+  VERT
+  NON_EVALUE
+}
+
+enum StatutRendezVous {
+  PLANIFIE
+  CONFIRME
+  ANNULE
+  TERMINE
+}
+
+enum TypeResultat {
+  LABORATOIRE
+  ECHOGRAPHIE
+  AUTRE
+}
+
+// ===============================================
+// COMPTES / AUTHENTIFICATION
+// ===============================================
+
+model Utilisateur {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  medecin          Medecin?
+  patiente         Patiente?
+  parametresSaisis ParametreGrossesse[] @relation("SaisiPar")
+  medecinsValides  Medecin[]            @relation("ValidePar")
+
+  administrateur   Administrateur?
+  journalActivites JournalActivite[]
+  rendezVousCrees  RendezVous[]        @relation("RendezVousCreePar")
+  resultatsCrees   ResultatExamen[]    @relation("ResultatCreePar")
+}
+
+model Administrateur {
+  id           String      @id @default(uuid())
+  userId       String      @unique
+  user         Utilisateur @relation(fields: [userId], references: [id])
+  nom          String
+  prenom       String
+  telephone    String?
+  dateCreation DateTime    @default(now())
+}
+
+model Medecin {
+  id                 String           @id @default(uuid())
+  userId             String           @unique
+  user               Utilisateur      @relation(fields: [userId], references: [id])
+  nom                String
+  prenom             String
+  specialite         String
+  numeroOrdre        String           @unique
+  telephone          String?
+  // Rattachement à la structure sanitaire (fiche CPN, en-tête)
+  zoneSante          String?
+  aireSante          String?
+  formationSanitaire String?
+  statutValidation   StatutValidation @default(EN_ATTENTE)
+  valideParAdminId   String?
+  valideParAdmin     Utilisateur?     @relation("ValidePar", fields: [valideParAdminId], references: [id])
+  dateValidation     DateTime?
+  dateInscription    DateTime         @default(now())
+
+  liaisons        Liaison[]
+  codesInvitation CodeInvitation[]
+}
+
+// ===============================================
+// PATIENTE
+// ===============================================
+
+model Patiente {
+  id            String      @id @default(uuid())
+  userId        String      @unique
+  user          Utilisateur @relation(fields: [userId], references: [id])
+  nom           String
+  prenom        String
+  dateNaissance DateTime
+  telephone     String?
+  adresse       String?
+  groupeSanguin String?
+
+  // Champs issus de l'en-tête de la fiche CPN
+  etatCivil     String?
+  occupation    String?
+  nomPartenaire String?
+  taille        Float? // en mètres — <1,50m = facteur de risque signalé sur la fiche
+
+  antecedents AntecedentsMedicaux?
+  grossesses  Grossesse[]
+  liaisons    Liaison[]
+
+  messagesChatbot MessageChatbot[]
+}
+
+// Antécédents médicaux / chirurgicaux / obstétricaux — saisis une fois, mis à jour au besoin
+// Section "I. Antécédents / Renseignements généraux" de la fiche CPN
+model AntecedentsMedicaux {
+  id         String   @id @default(uuid())
+  patienteId String   @unique
+  patiente   Patiente @relation(fields: [patienteId], references: [id])
+
+  // --- Antécédents médicaux (cases à cocher sur la fiche) ---
+  tuberculose         Boolean      @default(false)
+  hypertension        Boolean      @default(false)
+  pathologieCardiaque Boolean      @default(false)
+  diabete             Boolean      @default(false)
+  hemoglobinopathie   Boolean      @default(false)
+  mutilationGenitale  Boolean      @default(false)
+  istVihSida          ResultatTest @default(NON_TESTE)
+  autresProblemes     String?
+
+  // --- Antécédents chirurgicaux ---
+  cesarienne     Boolean @default(false)
+  cerclage       Boolean @default(false)
+  fibromeUterin  Boolean @default(false)
+  fractureBassin Boolean @default(false)
+
+  // --- Antécédents obstétricaux ---
+  parite                        Int?
+  gestite                       Int?
+  enfantsVivants                Int?
+  nombreAvortements             Int?
+  avortement1erTrimestre        Boolean   @default(false)
+  primipareAgeRisque            Boolean   @default(false) // 1ère grossesse à ≤15 ans ou ≥30 ans
+  dateDernierAccouchement       DateTime?
+  intervalleMoins2Ans           Boolean   @default(false)
+  dystocieDernierAccouchement   Boolean   @default(false)
+  poidsNaissancePlusEleveKg     Float? // macrosomie si > 4kg
+  dernierEnfantPremature        Boolean   @default(false)
+  dernierEnfantPostMature       Boolean   @default(false)
+  dernierEnfantMortNe           Boolean   @default(false)
+  dernierEnfantDecesAvant7Jours Boolean   @default(false)
+  complicationsPostPartum       String?
+  traitementSterilite           String?
+
+  dateMiseAJour DateTime @updatedAt
+}
+
+// ===============================================
+// GROSSESSE
+// ===============================================
+
+model Grossesse {
+  id                        String          @id @default(uuid())
+  patienteId                String
+  patiente                  Patiente        @relation(fields: [patienteId], references: [id])
+  ddr                       DateTime
+  dpa                       DateTime
+  statut                    StatutGrossesse @default(EN_COURS)
+  motifConsultationInitiale String? // "Plaintes" sur la fiche
+  dateDebutSuivi            DateTime        @default(now())
+
+  parametres         ParametreGrossesse[]
+  mesuresPreventives MesurePreventive?
+  accouchement       Accouchement?
+  signalements       SignalementSymptome[]
+  rendezVous         RendezVous[]
+  resultats          ResultatExamen[]
+}
+
+// Une ligne du grand tableau de suivi, remplie à chaque consultation prénatale
+model ParametreGrossesse {
+  id                    String    @id @default(uuid())
+  grossesseId           String
+  grossesse             Grossesse @relation(fields: [grossesseId], references: [id])
+  dateMesure            DateTime  @default(now())
+  moisSemainesAccomplis String? // valeur telle que notée par le médecin ce jour-là
+
+  // --- Constantes déjà présentes ---
+  poids              Float?
+  tensionSystolique  Int?
+  tensionDiastolique Int?
+  glycemie           Float?
+  hauteurUterine     Float?
+  mouvementsFoetaux  String?
+  notes              String?
+
+  // --- Ajouts issus du tableau de suivi CPN ---
+  bcf                   String? // bruits du cœur fœtal
+  presentation          Presentation?
+  pertesSang            Boolean         @default(false)
+  pertesEau             Boolean         @default(false)
+  pertesPus             Boolean         @default(false)
+  oedemes               Boolean         @default(false)
+  albuminurie           ResultatTest    @default(NON_TESTE)
+  glycosurie            ResultatTest    @default(NON_TESTE)
+  mictalgie             Boolean         @default(false)
+  contractions          Boolean         @default(false)
+  bassinPromontoire     Accessibilite   @default(NON_EVALUE)
+  decisionCentre        DecisionCentre?
+  raisonReference       String?
+  traitementObservation String?
+
+  // Champ prévu pour le futur système expert (chatbot / analyse de symptômes)
+  niveauAlerte NiveauAlerte @default(NON_EVALUE)
+
+  saisiParUserId String
+  saisiParUser   Utilisateur @relation("SaisiPar", fields: [saisiParUserId], references: [id])
+}
+
+// Suivi des mesures préventives sur toute la grossesse (VAT, SP, MII, fer, vermifuge, CDV)
+model MesurePreventive {
+  id          String    @id @default(uuid())
+  grossesseId String    @unique
+  grossesse   Grossesse @relation(fields: [grossesseId], references: [id])
+
+  vat1Date DateTime?
+  vat2Date DateTime?
+  vat3Date DateTime?
+  vat4Date DateTime?
+  vat5Date DateTime?
+
+  sp1Date        DateTime?
+  sp2Date        DateTime?
+  sp3Date        DateTime?
+  sp3PourVihDate DateTime? // "Sp3 si PVV"
+
+  dortSousMoustiquaire Boolean   @default(false)
+  supplementationFer   String?
+  vermifugeDate        DateTime?
+  cdvFait              Boolean   @default(false)
+}
+
+// Issue de la grossesse — section "Accouchement" de la fiche
+model Accouchement {
+  id          String    @id @default(uuid())
+  grossesseId String    @unique
+  grossesse   Grossesse @relation(fields: [grossesseId], references: [id])
+
+  dateAccouchement DateTime?
+  lieu             String?
+  modeAccouchement ModeAccouchement?
+  poidsEnfantKg    Float?
+  sexeEnfant       String?
+  apgar            String?
+  statutNouveauNe  StatutNouveauNe   @default(VIVANT)
+
+  polio1                     Boolean @default(false)
+  bcg                        Boolean @default(false)
+  nevirapineCotrimoxazolePVV String?
+
+  complicationAccouchement     String?
+  reanimationNouveauNe         Boolean @default(false)
+  complicationPostPartum       String?
+  allaitementExclusifDansHeure Boolean @default(false)
+
+  rdvCpon                DateTime?
+  planificationFamiliale String?
+  ferEtVitamineAMere     Boolean   @default(false)
+
+  suiviMaternite SuiviMaternite?
+}
+
+// Section "Suivi à la maternité" — remplie uniquement si la patiente a été référée
+model SuiviMaternite {
+  id             String       @id @default(uuid())
+  accouchementId String       @unique
+  accouchement   Accouchement @relation(fields: [accouchementId], references: [id])
+
+  date                 DateTime @default(now())
+  examenPhysique       String?
+  examensParacliniques String?
+  observations         String?
+  conclusion           String?
+  decision             String?
+}
+
+// ===============================================
+// LIAISON MEDECIN — PATIENTE
+// ===============================================
+
+model Liaison {
+  id               String          @id @default(uuid())
+  medecinId        String
+  medecin          Medecin         @relation(fields: [medecinId], references: [id])
+  patienteId       String
+  patiente         Patiente        @relation(fields: [patienteId], references: [id])
+  codeInvitationId String?         @unique
+  codeInvitation   CodeInvitation? @relation(fields: [codeInvitationId], references: [id])
+  statut           StatutLiaison   @default(ACTIVE)
+  dateLiaison      DateTime        @default(now())
+
+  @@unique([medecinId, patienteId])
+}
+
+model CodeInvitation {
+  id             String   @id @default(uuid())
+  medecinId      String
+  medecin        Medecin  @relation(fields: [medecinId], references: [id])
+  code           String   @unique
+  dateCreation   DateTime @default(now())
+  dateExpiration DateTime
+  utilise        Boolean  @default(false)
+
+  liaison Liaison?
+}
+
+model SignalementSymptome {
+  id              String    @id @default(uuid())
+  grossesseId     String
+  grossesse       Grossesse @relation(fields: [grossesseId], references: [id])
+  dateSignalement DateTime  @default(now())
+
+  // Signes de danger (cf. chapitre 1 du mémoire)
+  pertesSang                Boolean @default(false)
+  cephaleesSeveres          Boolean @default(false)
+  troublesVisuels           Boolean @default(false)
+  oedemesBrutaux            Boolean @default(false)
+  pertesEau                 Boolean @default(false)
+  douleursAbdominales       Boolean @default(false)
+  mouvementsFoetauxDiminues Boolean @default(false)
+  fievre                    Boolean @default(false)
+  dyspnee                   Boolean @default(false)
+  contractions              Boolean @default(false)
+
+  niveauAlerte NiveauAlerte @default(NON_EVALUE)
+  detailAlerte String?
+  lue          Boolean      @default(false)
+  dateLecture  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([dateSignalement])
+}
+
+model MessageChatbot {
+  id          String      @id @default(uuid())
+  patienteId  String
+  patiente    Patiente    @relation(fields: [patienteId], references: [id])
+  role        RoleMessage
+  contenu     String
+  sources     Json?
+  redirection String?
+  intentionId String?
+  createdAt   DateTime    @default(now())
+}
+
+enum RoleMessage {
+  UTILISATRICE
+  ASSISTANT
+}
+
+model JournalActivite {
+  id            String       @id @default(uuid())
+  utilisateurId String?
+  utilisateur   Utilisateur? @relation(fields: [utilisateurId], references: [id])
+  action        String
+  entite        String?
+  entiteId      String?
+  details       String?
+  createdAt     DateTime     @default(now())
+
+  @@index([createdAt])
+}
+
+// ===============================================
+// RENDEZ-VOUS DE SUIVI PRENATAL
+// ===============================================
+
+model RendezVous {
+  id              String           @id @default(uuid())
+  grossesseId     String
+  grossesse       Grossesse        @relation(fields: [grossesseId], references: [id])
+  dateRdv         DateTime
+  motif           String?
+  statut          StatutRendezVous @default(PLANIFIE)
+  rappel24hEnvoye Boolean          @default(false)
+  rappel1hEnvoye  Boolean          @default(false)
+  creeParUserId   String
+  creeParUser     Utilisateur      @relation("RendezVousCreePar", fields: [creeParUserId], references: [id])
+  createdAt       DateTime         @default(now())
+
+  @@index([dateRdv])
+  @@index([statut, dateRdv])
+}
+
+// ===============================================
+// REFERENTIELS ADMINISTRABLES (symptomes, documents du chatbot)
+// ===============================================
+
+model Referentiel {
+  id         String   @id @default(uuid())
+  cle        String   @unique
+  libelle    String
+  contenu    Json
+  version    Int      @default(1)
+  actif      Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+}
+
+model ResultatExamen {
+  id           String       @id @default(uuid())
+  grossesseId  String
+  grossesse    Grossesse    @relation(fields: [grossesseId], references: [id])
+  type         TypeResultat
+  titre        String
+  dateResultat DateTime     @default(now())
+  description  String?
+  conclusion   String?
+  creeParUserId String
+  creeParUser   Utilisateur @relation("ResultatCreePar", fields: [creeParUserId], references: [id])
+  createdAt    DateTime     @default(now())
+
+  @@index([dateResultat])
+}
+
+model DocumentChatbot {
+  id        String   @id @default(uuid())
+  titre     String
+  source    String
+  contenu   String
+  chunks    Json
+  version   Int      @default(1)
+  actif     Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+// Documents de regles du systeme expert (format JSON, SI/ALORS).
+// Les regles actives sont fusionnees avec la base statique et utilisees par le moteur d'inference.
+model DocumentExpert {
+  id        String   @id @default(uuid())
+  titre     String
+  source    String
+  contenu   String   // JSON source fourni par l'administrateur
+  regles    Json     // Tableau de regles validees, pret pour le moteur
+  version   Int      @default(1)
+  actif     Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
