@@ -264,4 +264,5 @@ eas build -p android --profile preview
 | Connexion impossible après inscription médecin | Compte non validé | Se connecter en admin et valider le médecin |
 | Chatbot sans sources | Base documentaire vide | Exécuter `npm run vectoriser:documents` |
 | Migrations Prisma échouent | Connexion Neon pooler | Utiliser la connexion directe, sans `-pooler` |
+| `npm ci` échoue : `Missing: @emnapi/… from lock file` | Dépendances optionnelles de Rolldown, lockfile généré sous Windows | `npm install`, puis commit du `package-lock.json` (les paquets `@emnapi/*` sont déjà épinglés) |
 | `eas init` ne trouve pas le projet | Dépôt mobile non poussé / compte Expo | Se connecter avec `eas login`, puis relancer `eas init` |
