@@ -116,6 +116,16 @@ Variables d'environnement :
 | `JWT_SECRET` | chaîne aléatoire longue (Render peut la générer) |
 | `NODE_ENV` | `production` |
 | `CHATBOT_EMBEDDING_MODE` | `lexical` |
+| `SMTP_HOST` | serveur SMTP (ex. `smtp-relay.brevo.com`) |
+| `SMTP_PORT` | `587` (ou `465` si `SMTP_SECURE=true`) |
+| `SMTP_SECURE` | `false` pour 587, `true` pour 465 |
+| `SMTP_USER` | identifiant SMTP |
+| `SMTP_PASS` | mot de passe/clé SMTP |
+| `SMTP_FROM` | expéditeur affiché (ex. `Mzazi <no-reply@...>`) |
+
+Sans ces variables SMTP, les rappels de rendez-vous et les e-mails d'alerte rouge ne sont pas envoyés : le serveur l'enregistre seulement dans ses logs. Après les avoir ajoutées sur Render, redémarrez le service pour qu'elles soient prises en compte.
+
+Pour recevoir une alerte rouge, la patiente doit aussi être liée à un médecin dont le compte contient une adresse e-mail valide.
 
 ---
 

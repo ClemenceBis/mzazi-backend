@@ -9,6 +9,7 @@ import { extraireChunks } from "../chatbot/chunking.js";
 import { rechercherSegments } from "../chatbot/recherche.js";
 import { genererReponseRag } from "../chatbot/generation.js";
 import { assurerReferentiels, CONSEILS_GROSSESSE, SYMPTOMES_REFERENTIEL } from "../referentiels.js";
+import { envoyerMail, mailerConfigure } from "../services/mailer.js";
 
 const router = express.Router();
 
@@ -377,26 +378,76 @@ router.post("/grossesses/:grossesseId/symptomes", async (req, res) => {
 
     const { niveau, detail, conseil } = evaluerSymptomes(symptomes);
 
-    // La liaison conditionne uniquement la notification du medecin.
+    // La liaison conditionne la notification du medecin.
     // L'evaluation et le conseil d'orientation restent disponibles sans medecin lie.
     const liaison = await prisma.liaison.findFirst({
       where: { patienteId: req.user.profileId, statut: "ACTIVE" },
-      select: { id: true },
+      include: {
+        medecin: { include: { user: { select: { email: true } } } },
+        patiente: { select: { prenom: true, nom: true, telephone: true } },
+      },
     });
 
     const signalement = await prisma.signalementSymptome.create({
       data: { grossesseId, ...symptomes, niveauAlerte: niveau, detailAlerte: detail },
     });
 
+    let notificationMedecin = { tentee: false, envoyee: false, raison: null };
+    if (niveau === "ROUGE" && liaison?.medecin?.user?.email) {
+      notificationMedecin.tentee = true;
+      if (!mailerConfigure()) {
+        notificationMedecin.raison = "smtp_non_configure";
+        console.warn("[alerte-rouge] SMTP non configuré - email médecin non envoyé:", liaison.medecin.user.email);
+      } else {
+        const nomPatiente = [liaison.patiente?.prenom, liaison.patiente?.nom].filter(Boolean).join(" ") || "Une patiente";
+        const sujet = "Alerte rouge - symptôme signalé sur Mzazi";
+        const texte = [
+          "Bonjour,",
+          "",
+          `${nomPatiente} a signalé des symptômes évalués comme une alerte rouge sur Mzazi.`,
+          "",
+          "Niveau d'alerte : ROUGE",
+          `Détail : ${detail || "Signes nécessitant une attention rapide."}`,
+          `Conseil affiché à la patiente : ${conseil || ""}`,
+          liaison.patiente?.telephone ? `Téléphone de la patiente : ${liaison.patiente.telephone}` : null,
+          "",
+          "Merci de vérifier la situation et de contacter la patiente rapidement si nécessaire.",
+          "",
+          "— Mzazi, suivi de grossesse",
+        ].filter(Boolean).join("\n");
+        const html = `
+          <div style="font-family:Arial,sans-serif;line-height:1.5;color:#4a1f2d">
+            <h2 style="margin:0 0 12px;color:#b42318">Alerte rouge - symptôme signalé</h2>
+            <p><strong>${nomPatiente}</strong> a signalé des symptômes évalués comme une <strong>alerte rouge</strong> sur Mzazi.</p>
+            <p><strong>Détail :</strong> ${detail || "Signes nécessitant une attention rapide."}</p>
+            <p><strong>Conseil affiché à la patiente :</strong> ${conseil || ""}</p>
+            ${liaison.patiente?.telephone ? `<p><strong>Téléphone de la patiente :</strong> ${liaison.patiente.telephone}</p>` : ""}
+            <p>Merci de vérifier la situation et de contacter la patiente rapidement si nécessaire.</p>
+            <p style="color:#7a4b5a">— Mzazi, suivi de grossesse</p>
+          </div>`;
+        try {
+          await envoyerMail({ to: liaison.medecin.user.email, subject: sujet, text: texte, html });
+          notificationMedecin.envoyee = true;
+        } catch (mailErr) {
+          notificationMedecin.raison = "echec_envoi";
+          console.error("[alerte-rouge] échec envoi email médecin:", mailErr);
+        }
+      }
+    } else if (niveau === "ROUGE" && !liaison?.medecin?.user?.email) {
+      notificationMedecin.raison = "medecin_non_lie_ou_email_absent";
+    }
+
     await journaliser(req, "DECLARATION_SYMPTOMES", "SignalementSymptome", signalement.id, {
       niveauAlerte: niveau,
       medecinLie: Boolean(liaison),
+      notificationMedecin,
     });
 
     return res.status(201).json({
       ...signalement,
       conseilAlerte: conseil,
       medecinLie: Boolean(liaison),
+      notificationMedecin,
     });
   } catch (err) {
     console.error(err);
